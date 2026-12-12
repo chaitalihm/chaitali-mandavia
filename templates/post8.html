@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What are guardrails, and why does an LLM need them? — Chaitali Mandavia</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%238b1a1a'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='52' font-weight='700' fill='%23f4efe4' text-anchor='middle'%3ECM%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500&family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --cream:  #f4efe4; --cream-2: #ede6d8; --cream-3: #e2d9ca;
+            --red:    #8b1a1a; --ink: #1c1410; --ink-2: #6b5f50; --ink-3: #a8998a;
+            --rule:   rgba(28,20,16,0.13);
+            --f-serif: 'Playfair Display', Georgia, serif;
+            --f-sans:  'DM Sans', system-ui, sans-serif;
+            --f-hand:  'Caveat', cursive;
+        }
+        body { font-family: var(--f-sans); background: var(--cream); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+        nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 52px; }
+        .nav-logo { font-family: var(--f-serif); font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: none; }
+        .nav-links { display: flex; gap: 36px; align-items: center; }
+        .nav-links a { font-size: 12px; color: var(--ink-2); text-decoration: none; transition: color 0.2s; }
+        .nav-links a:hover, .nav-links a.active { color: var(--ink); }
+        .nav-links a.nav-pill, .nav-links a.nav-pill:hover { background: #8b1a1a; color: #ffffff; }
+        .nav-pill { font-size: 11px; font-weight: 500; background: #8b1a1a !important; color: #ffffff !important; padding: 8px 18px; border-radius: 100px; text-decoration: none; letter-spacing: 0.04em; display: inline-block; transition: transform 0.25s cubic-bezier(.2,1.4,.4,1); }
+        .nav-pill:hover { transform: scale(1.08) rotate(-2deg); }
+
+        .post-header { background: var(--red); padding: 52px 52px 44px; position: relative; overflow: hidden; }
+        .post-header-num { position: absolute; right: 48px; top: 24px; font-family: var(--f-hand); font-size: 120px; font-weight: 600; color: rgba(255,255,255,0.07); line-height: 1; user-select: none; }
+        .post-breadcrumb { font-size: 11px; color: rgba(244,239,228,0.5); margin-bottom: 20px; display: flex; gap: 8px; align-items: center; }
+        .post-breadcrumb a { color: rgba(244,239,228,0.5); text-decoration: none; }
+        .post-breadcrumb a:hover { color: rgba(244,239,228,0.8); }
+        .post-tag { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; background: rgba(255,255,255,0.15); color: rgba(244,239,228,0.9); border-radius: 100px; padding: 3px 10px; display: inline-block; margin-bottom: 20px; }
+        .post-title { font-family: var(--f-serif); font-size: clamp(32px, 4.5vw, 54px); font-weight: 900; color: #f4efe4; letter-spacing: -0.03em; line-height: 1.05; max-width: 760px; margin-bottom: 24px; }
+        .post-meta { display: flex; gap: 24px; align-items: center; }
+        .post-meta-item { font-size: 12px; color: rgba(244,239,228,0.6); }
+        .post-meta-item strong { color: rgba(244,239,228,0.85); font-weight: 500; }
+
+        .post-body { max-width: 680px; margin: 0 auto; padding: 56px 52px 100px; }
+
+        .prose p { font-size: 16px; line-height: 1.85; color: var(--ink-2); font-weight: 300; margin-bottom: 24px; }
+        .prose p strong { color: var(--ink); font-weight: 500; }
+        .prose h2 { font-family: var(--f-serif); font-size: 26px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.2; margin: 48px 0 16px; }
+
+        .analogy-box { background: var(--red); padding: 28px 32px; margin: 32px 0; border-radius: 4px; }
+        .analogy-box-label { font-family: var(--f-hand); font-size: 16px; color: rgba(244,239,228,0.65); margin-bottom: 10px; display: block; }
+        .analogy-box p { font-size: 15px; line-height: 1.75; color: rgba(244,239,228,0.9); font-weight: 300; margin-bottom: 0; }
+        .analogy-box p strong { color: #f4efe4; font-weight: 500; }
+
+        .hand-callout { background: var(--cream-2); border: 1px solid var(--rule); padding: 24px 28px; margin: 32px 0; }
+        .hand-callout-label { font-family: var(--f-hand); font-size: 18px; color: var(--red); margin-bottom: 8px; display: block; }
+        .hand-callout p { font-size: 14px; line-height: 1.75; color: var(--ink-2); font-weight: 300; margin-bottom: 0; }
+        .hand-callout p + p { margin-top: 10px; }
+        .hand-callout p strong { color: var(--ink); font-weight: 500; }
+
+        /* graphic blocks */
+        .graphic { background: var(--cream-2); border: 1px solid var(--rule); padding: 28px 24px; margin: 32px 0; border-radius: 4px; }
+        .graphic-label { font-family: var(--f-hand); font-size: 15px; color: var(--ink-3); margin-bottom: 18px; display: block; text-align: center; }
+
+        /* comparison columns, matches post2 style */
+        .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .compare-col { padding: 20px; border: 1px solid var(--rule); background: var(--cream); }
+        .compare-col.red-col { background: rgba(139,26,26,0.06); border-color: rgba(139,26,26,0.2); }
+        .compare-col-title { font-family: var(--f-serif); font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+        .compare-col.red-col .compare-col-title { color: var(--red); }
+        .compare-col-sub { font-size: 11px; color: var(--ink-3); margin-bottom: 14px; font-style: italic; }
+        .compare-item { font-size: 13px; color: var(--ink-2); line-height: 1.6; font-weight: 300; padding: 7px 0; border-bottom: 1px solid rgba(28,20,16,0.05); display: flex; gap: 8px; }
+        .compare-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .compare-item::before { content: "→"; color: var(--ink-3); flex-shrink: 0; }
+        .compare-col.red-col .compare-item::before { color: var(--red); }
+
+        /* real examples list */
+        .example-list { display: flex; flex-direction: column; gap: 0; margin: 8px 0 0; }
+        .example-item { padding: 18px 0; border-bottom: 1px solid var(--rule); display: flex; gap: 18px; }
+        .example-item:first-child { border-top: 1px solid var(--rule); }
+        .example-name { font-family: var(--f-serif); font-size: 16px; font-weight: 700; color: var(--ink); min-width: 140px; flex-shrink: 0; }
+        .example-desc { font-size: 14px; color: var(--ink-2); line-height: 1.7; font-weight: 300; }
+
+        .next-post { border-top: 1px solid var(--rule); padding-top: 48px; margin-top: 16px; }
+        .next-label { font-family: var(--f-hand); font-size: 16px; color: var(--ink-3); margin-bottom: 10px; display: block; }
+        .next-title { font-family: var(--f-serif); font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 12px; }
+        .next-link { font-size: 12px; color: var(--red); text-decoration: none; font-weight: 500; letter-spacing: 0.04em; }
+
+        @media (max-width: 768px) {
+            nav { padding: 16px 20px; }
+            .nav-links a:not(.nav-pill) { display: none; }
+            .post-header { padding: 36px 20px 32px; }
+            .post-title { font-size: clamp(28px, 7vw, 42px); }
+            .post-body { padding: 36px 20px 60px; }
+            .prose p { font-size: 15px; }
+            .compare-grid { grid-template-columns: 1fr; }
+            .example-item { flex-direction: column; gap: 4px; }
+        }
+            .prose a { color: var(--red); text-decoration: none; border-bottom: 1px solid rgba(139,26,26,0.35); }
+        .prose a:hover { border-bottom-color: var(--red); }
+</style>
+</head>
+<body>
+
+<nav>
+    <a href="/" class="nav-logo">Chaitali Mandavia</a>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/simulator">TCO Simulator</a>
+        <a href="/deployment-playbook">Deployment Playbook</a>
+        <a href="/blog" class="active">Blog</a>
+        <a href="/projects">Projects</a>
+        <a href="mailto:mandaviachaitali@gmail.com" class="nav-pill">Say hello</a>
+    </div>
+</nav>
+
+<div class="post-header">
+    <div class="post-header-num">08</div>
+    <div class="post-breadcrumb">
+        <a href="/blog">Blog</a>
+        <span>/</span>
+        <span>Fundamentals</span>
+    </div>
+    <span class="post-tag">Fundamentals</span>
+    <h1 class="post-title">What are guardrails, and why does an LLM need them?</h1>
+    <div class="post-meta">
+        <span class="post-meta-item">By <strong>Chaitali Mandavia</strong></span>
+        <span class="post-meta-item">July 2026</span>
+        <span class="post-meta-item">6 min read</span>
+    </div>
+</div>
+
+<div class="post-body">
+    <div class="prose">
+        <p>
+            "Guardrails" is another word that gets used a lot in AI conversations, usually in a vague, reassuring way, as in "don't worry, there are guardrails." I only really understood what it means when I needed some for a small project of my own, so this post uses that project as the example instead of starting from a definition.
+        </p>
+
+        <h2>The problem: LLMs fill in gaps</h2>
+
+        <p>
+            I built a voice-first fitness journal (it's on my <a href="/projects">projects page</a>). The idea was simple: I talk about my workout out loud, and the app turns that into a log entry with three fields, what I did, how long I did it for, and how I felt afterwards. An LLM listens to what I said and pulls out those three things.
+        </p>
+
+        <p>
+            The first version had a problem I should have seen coming. If I said "I did a quick pilates session and I feel great," the model would happily log something like "Pilates, 30 minutes, energized." I never said thirty minutes. The model guessed, because that's what LLMs do: they produce the most plausible-sounding answer, and a plausible-sounding duration is a lot easier to produce than an admission that one is missing (I wrote more about why this happens in the <a href="/blog/what-is-an-llm">first post</a> on this blog).
+        </p>
+
+        <p>
+            For a fitness log, a made-up number is mildly annoying. For an expense report, a medical note, or anything that feeds into a real decision, it's a real problem. <strong>Guardrails are the rules and checks you put around a model so that it can't quietly do the wrong thing.</strong>
+        </p>
+
+        <div class="analogy-box">
+            <span class="analogy-box-label">a simple way to think about it</span>
+            <p>Think about the difference between telling a new assistant "please always get the amount before filing an expense" and giving them a form where the submit button stays greyed out until the amount box is filled in. The first one usually works. The second one always works, because it doesn't depend on anyone remembering the rule.</p>
+        </div>
+
+        <h2>The three layers I ended up with</h2>
+
+        <p>
+            Fixing the journal took three separate layers, and I think most guardrails in bigger systems follow roughly the same pattern.
+        </p>
+
+        <div class="example-list">
+            <div class="example-item">
+                <span class="example-name">1. Rules in the prompt</span>
+                <span class="example-desc">The instructions tell the model to act like a strict intake auditor. Duration has to be a real number with a unit, and vague phrases like "a quick session" or "a little bit" have to be flagged as vague instead of converted into a number. This is the "please always get the amount" version: it helps a lot, but it's still just a request.</span>
+            </div>
+            <div class="example-item">
+                <span class="example-name">2. A fixed output format</span>
+                <span class="example-desc">The model has to reply in a strict structure, and each field can only have one of a few statuses: empty, validated, or vague. Because the answer comes back in a predictable shape, the rest of the app can read it and act on it, and the model can't bury a guess inside a friendly sentence.</span>
+            </div>
+            <div class="example-item">
+                <span class="example-name">3. A check in plain code</span>
+                <span class="example-desc">This last layer does most of the real work. The save step is ordinary code with no AI in it, and it refuses to write anything to the log until all three fields are validated. If something is missing, it rejects the save and lists the gaps, and the app asks me a follow-up question about the missing piece.</span>
+            </div>
+        </div>
+
+        <div class="graphic">
+            <span class="graphic-label">what happens when I leave something out</span>
+            <svg viewBox="0 0 640 250" style="width:100%;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, system-ui, sans-serif" font-size="12">
+                <defs>
+                    <marker id="g8-arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                        <path d="M1,1 L4,4 L1,7" stroke="#a8998a" stroke-width="1.2" fill="none"/>
+                    </marker>
+                </defs>
+                <rect x="20" y="30" width="150" height="56" rx="4" fill="#ede6d8" stroke="rgba(28,20,16,0.15)"/>
+                <text x="95" y="52" text-anchor="middle" fill="#1c1410" font-weight="500" font-size="11">"Quick pilates,</text>
+                <text x="95" y="68" text-anchor="middle" fill="#1c1410" font-weight="500" font-size="11">feeling great"</text>
+
+                <line x1="170" y1="58" x2="204" y2="58" stroke="#a8998a" stroke-width="1.5" marker-end="url(#g8-arr)"/>
+                <rect x="208" y="30" width="130" height="56" rx="4" fill="#8b1a1a"/>
+                <text x="273" y="53" text-anchor="middle" fill="#f4efe4" font-weight="500" font-size="11">LLM extracts</text>
+                <text x="273" y="69" text-anchor="middle" fill="rgba(244,239,228,0.7)" font-size="10">rules + fixed format</text>
+
+                <line x1="338" y1="58" x2="372" y2="58" stroke="#a8998a" stroke-width="1.5" marker-end="url(#g8-arr)"/>
+                <rect x="376" y="20" width="244" height="76" rx="4" fill="#f4efe4" stroke="rgba(28,20,16,0.15)"/>
+                <text x="390" y="42" fill="#1c1410" font-size="11">Activity: Pilates</text>
+                <text x="606" y="42" text-anchor="end" fill="#3d6b45" font-size="10" font-weight="600">VALIDATED</text>
+                <text x="390" y="62" fill="#1c1410" font-size="11">Duration: "quick"</text>
+                <text x="606" y="62" text-anchor="end" fill="#8b1a1a" font-size="10" font-weight="600">VAGUE</text>
+                <text x="390" y="82" fill="#1c1410" font-size="11">Energy: great</text>
+                <text x="606" y="82" text-anchor="end" fill="#3d6b45" font-size="10" font-weight="600">VALIDATED</text>
+
+                <line x1="498" y1="96" x2="498" y2="130" stroke="#a8998a" stroke-width="1.5" marker-end="url(#g8-arr)"/>
+                <rect x="398" y="134" width="200" height="50" rx="4" fill="#ede6d8" stroke="rgba(28,20,16,0.15)"/>
+                <text x="498" y="155" text-anchor="middle" fill="#1c1410" font-weight="500" font-size="11">Save check (plain code)</text>
+                <text x="498" y="171" text-anchor="middle" fill="#a8998a" font-size="10">2 of 3 fields, so 67%: rejected</text>
+
+                <path d="M398,159 L95,159 L95,90" stroke="#a8998a" stroke-width="1.5" fill="none" marker-end="url(#g8-arr)"/>
+                <text x="250" y="178" text-anchor="middle" fill="#a8998a" font-size="10" font-style="italic">asks: "how long was the session?"</text>
+                <text x="320" y="230" text-anchor="middle" fill="#6b5f50" font-size="11">Nothing gets saved until every field is validated</text>
+            </svg>
+        </div>
+
+        <p>
+            The app also shows a "captured" percentage while I'm talking, so I can see what's still missing before I even try to save. That turned out to be a nice side effect of the structured format, since once every field has a status, showing progress is just counting.
+        </p>
+
+        <h2>Why the last layer has to be outside the model</h2>
+
+        <p>
+            The first two layers make the model much better behaved, but they still rely on the model following instructions, and models follow instructions most of the time rather than all of the time. A small model running on a laptop, which is what I used, slips more often than a big one. So the final decision about whether something counts as done has to live in code that does exactly the same thing every time.
+        </p>
+
+        <p>
+            This is also why guardrails matter so much more for agents than for chatbots. When the model's output is just text you read, a wrong answer costs you a moment. When the model's output is an action, like sending an email or moving money, you want hard checks sitting between the model and the action (I went into this in the <a href="/blog/agentic-ai-vs-chatbot">agentic AI post</a>).
+        </p>
+
+        <h2>Where you'll see this in bigger systems</h2>
+
+        <div class="example-list">
+            <div class="example-item">
+                <span class="example-name">Input checks</span>
+                <span class="example-desc">Screening what goes into the model, for example blocking requests a product isn't meant to handle, or stripping out personal data before it's sent anywhere.</span>
+            </div>
+            <div class="example-item">
+                <span class="example-name">Output checks</span>
+                <span class="example-desc">Checking what comes out before anyone sees it or anything acts on it, for example making sure a number is in a sensible range or that a required field is actually filled.</span>
+            </div>
+            <div class="example-item">
+                <span class="example-name">Permissions</span>
+                <span class="example-desc">Limiting what an agent is allowed to do at all, like letting it draft an email but requiring a person to press send.</span>
+            </div>
+        </div>
+
+        <div class="hand-callout">
+            <span class="hand-callout-label">the practical takeaway</span>
+            <p>When someone says their AI product has guardrails, the useful follow-up question is where they live. Rules in the prompt help, but the checks that really protect you are the ones written in ordinary code, which behave the same way every time no matter what the model decides to say.</p>
+        </div>
+
+    </div>
+
+    <div class="next-post">
+        <span class="next-label">that's the latest one</span>
+        <div class="next-title">More posts coming soon</div>
+        <a href="/blog" class="next-link">Back to the blog →</a>
+    </div>
+</div>
+
+</body>
+</html>

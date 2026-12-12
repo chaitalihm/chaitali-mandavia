@@ -46,6 +46,10 @@ def post6():
 def post7():
     return render_template('post7.html')
 
+@app.route('/blog/what-are-guardrails')
+def post8():
+    return render_template('post8.html')
+
 @app.route('/fitness-demo')
 def fitness_demo():
     return render_template('fitness-demo.html')
