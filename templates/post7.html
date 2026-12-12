@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What changes when you run an LLM over hundreds of documents — Chaitali Mandavia</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%238b1a1a'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='52' font-weight='700' fill='%23f4efe4' text-anchor='middle'%3ECM%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500&family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --cream:  #f4efe4; --cream-2: #ede6d8; --cream-3: #e2d9ca;
+            --red:    #8b1a1a; --ink: #1c1410; --ink-2: #6b5f50; --ink-3: #a8998a;
+            --rule:   rgba(28,20,16,0.13);
+            --f-serif: 'Playfair Display', Georgia, serif;
+            --f-sans:  'DM Sans', system-ui, sans-serif;
+            --f-hand:  'Caveat', cursive;
+        }
+        body { font-family: var(--f-sans); background: var(--cream); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+        nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 52px; }
+        .nav-logo { font-family: var(--f-serif); font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: none; }
+        .nav-links { display: flex; gap: 36px; align-items: center; }
+        .nav-links a { font-size: 12px; color: var(--ink-2); text-decoration: none; transition: color 0.2s; }
+        .nav-links a:hover, .nav-links a.active { color: var(--ink); }
+        .nav-links a.nav-pill, .nav-links a.nav-pill:hover { background: #8b1a1a; color: #ffffff; }
+        .nav-pill { font-size: 11px; font-weight: 500; background: #8b1a1a !important; color: #ffffff !important; padding: 8px 18px; border-radius: 100px; text-decoration: none; letter-spacing: 0.04em; display: inline-block; transition: transform 0.25s cubic-bezier(.2,1.4,.4,1); }
+        .nav-pill:hover { transform: scale(1.08) rotate(-2deg); }
+
+        .post-header { background: var(--red); padding: 52px 52px 44px; position: relative; overflow: hidden; }
+        .post-header-num { position: absolute; right: 48px; top: 24px; font-family: var(--f-hand); font-size: 120px; font-weight: 600; color: rgba(255,255,255,0.07); line-height: 1; user-select: none; }
+        .post-breadcrumb { font-size: 11px; color: rgba(244,239,228,0.5); margin-bottom: 20px; display: flex; gap: 8px; align-items: center; }
+        .post-breadcrumb a { color: rgba(244,239,228,0.5); text-decoration: none; }
+        .post-breadcrumb a:hover { color: rgba(244,239,228,0.8); }
+        .post-tag { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; background: rgba(255,255,255,0.15); color: rgba(244,239,228,0.9); border-radius: 100px; padding: 3px 10px; display: inline-block; margin-bottom: 20px; }
+        .post-title { font-family: var(--f-serif); font-size: clamp(32px, 4.5vw, 54px); font-weight: 900; color: #f4efe4; letter-spacing: -0.03em; line-height: 1.05; max-width: 760px; margin-bottom: 24px; }
+        .post-meta { display: flex; gap: 24px; align-items: center; }
+        .post-meta-item { font-size: 12px; color: rgba(244,239,228,0.6); }
+        .post-meta-item strong { color: rgba(244,239,228,0.85); font-weight: 500; }
+
+        .post-body { max-width: 680px; margin: 0 auto; padding: 56px 52px 100px; }
+
+        .prose p { font-size: 16px; line-height: 1.85; color: var(--ink-2); font-weight: 300; margin-bottom: 24px; }
+        .prose p strong { color: var(--ink); font-weight: 500; }
+        .prose h2 { font-family: var(--f-serif); font-size: 26px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.2; margin: 48px 0 16px; }
+
+        .analogy-box { background: var(--red); padding: 28px 32px; margin: 32px 0; border-radius: 4px; }
+        .analogy-box-label { font-family: var(--f-hand); font-size: 16px; color: rgba(244,239,228,0.65); margin-bottom: 10px; display: block; }
+        .analogy-box p { font-size: 15px; line-height: 1.75; color: rgba(244,239,228,0.9); font-weight: 300; margin-bottom: 0; }
+        .analogy-box p strong { color: #f4efe4; font-weight: 500; }
+
+        .hand-callout { background: var(--cream-2); border: 1px solid var(--rule); padding: 24px 28px; margin: 32px 0; }
+        .hand-callout-label { font-family: var(--f-hand); font-size: 18px; color: var(--red); margin-bottom: 8px; display: block; }
+        .hand-callout p { font-size: 14px; line-height: 1.75; color: var(--ink-2); font-weight: 300; margin-bottom: 0; }
+        .hand-callout p + p { margin-top: 10px; }
+        .hand-callout p strong { color: var(--ink); font-weight: 500; }
+
+        /* graphic blocks */
+        .graphic { background: var(--cream-2); border: 1px solid var(--rule); padding: 28px 24px; margin: 32px 0; border-radius: 4px; }
+        .graphic-label { font-family: var(--f-hand); font-size: 15px; color: var(--ink-3); margin-bottom: 18px; display: block; text-align: center; }
+
+        /* comparison columns, matches post2 style */
+        .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .compare-col { padding: 20px; border: 1px solid var(--rule); background: var(--cream); }
+        .compare-col.red-col { background: rgba(139,26,26,0.06); border-color: rgba(139,26,26,0.2); }
+        .compare-col-title { font-family: var(--f-serif); font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+        .compare-col.red-col .compare-col-title { color: var(--red); }
+        .compare-col-sub { font-size: 11px; color: var(--ink-3); margin-bottom: 14px; font-style: italic; }
+        .compare-item { font-size: 13px; color: var(--ink-2); line-height: 1.6; font-weight: 300; padding: 7px 0; border-bottom: 1px solid rgba(28,20,16,0.05); display: flex; gap: 8px; }
+        .compare-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .compare-item::before { content: "→"; color: var(--ink-3); flex-shrink: 0; }
+        .compare-col.red-col .compare-item::before { color: var(--red); }
+
+        /* real examples list */
+        .example-list { display: flex; flex-direction: column; gap: 0; margin: 8px 0 0; }
+        .example-item { padding: 18px 0; border-bottom: 1px solid var(--rule); display: flex; gap: 18px; }
+        .example-item:first-child { border-top: 1px solid var(--rule); }
+        .example-name { font-family: var(--f-serif); font-size: 16px; font-weight: 700; color: var(--ink); min-width: 140px; flex-shrink: 0; }
+        .example-desc { font-size: 14px; color: var(--ink-2); line-height: 1.7; font-weight: 300; }
+
+        .next-post { border-top: 1px solid var(--rule); padding-top: 48px; margin-top: 16px; }
+        .next-label { font-family: var(--f-hand); font-size: 16px; color: var(--ink-3); margin-bottom: 10px; display: block; }
+        .next-title { font-family: var(--f-serif); font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 12px; }
+        .next-link { font-size: 12px; color: var(--red); text-decoration: none; font-weight: 500; letter-spacing: 0.04em; }
+
+        @media (max-width: 768px) {
+            nav { padding: 16px 20px; }
+            .nav-links a:not(.nav-pill) { display: none; }
+            .post-header { padding: 36px 20px 32px; }
+            .post-title { font-size: clamp(28px, 7vw, 42px); }
+            .post-body { padding: 36px 20px 60px; }
+            .prose p { font-size: 15px; }
+            .compare-grid { grid-template-columns: 1fr; }
+            .example-item { flex-direction: column; gap: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="/" class="nav-logo">Chaitali Mandavia</a>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/simulator">TCO Simulator</a>
+        <a href="/deployment-playbook">Deployment Playbook</a>
+        <a href="/blog" class="active">Blog</a>
+        <a href="/projects">Projects</a>
+        <a href="mailto:mandaviachaitali@gmail.com" class="nav-pill">Say hello</a>
+    </div>
+</nav>
+
+<div class="post-header">
+    <div class="post-header-num">07</div>
+    <div class="post-breadcrumb">
+        <a href="/blog">Blog</a>
+        <span>/</span>
+        <span>Deployment</span>
+    </div>
+    <span class="post-tag">Deployment</span>
+    <h1 class="post-title">What changes when you run an LLM over hundreds of documents</h1>
+    <div class="post-meta">
+        <span class="post-meta-item">By <strong>Chaitali Mandavia</strong></span>
+        <span class="post-meta-item">April 2026</span>
+        <span class="post-meta-item">5 min read</span>
+    </div>
+</div>
+
+<div class="post-body">
+    <div class="prose">
+        <p>
+            If you've ever tried to get a chatbot to read a big pile of documents, you've probably hit the wall pretty quickly. Most chat tools let you attach a handful of files at a time, and when I was working on this the limit was around ten. That's fine if you want a summary of one contract, but a lot of real work looks more like "go through these three hundred files and pull out the same five things from each one." At my last job, a colleague and I ended up building a small internal tool to do exactly that kind of work, and it taught me a lot about what changes when you go from using an LLM once to running it over and over.
+        </p>
+
+        <h2>Why the ten-file limit exists in the first place</h2>
+
+        <p>
+            When you attach files to a chat, every one of them gets turned into tokens and stuffed into the same context window, the model's working memory for that conversation (I wrote about tokens <a href="/blog/tokens-not-words">here</a>). That space is limited, and even when it's big enough to technically fit everything, the quality of the answers tends to drop when the model has to juggle a lot of documents at once. Details from the middle of a long pile get missed, and answers about one file start borrowing facts from another.
+        </p>
+
+        <p>
+            So the trick we used was pretty simple: instead of giving the model all the documents at once, give it one document at a time, with one clear question, and do that as many times as you need. Each call is small and focused, and the number of documents you can get through is limited only by time and cost.
+        </p>
+
+        <div class="analogy-box">
+            <span class="analogy-box-label">a simple way to think about it</span>
+            <p>Imagine handing one intern a stack of three hundred files and asking them to summarize everything by tomorrow. Things will get mixed up. Now imagine three hundred interns, each handed one file and the same instruction sheet. Each of them can actually read their file properly, and you get three hundred answers in the same format.</p>
+        </div>
+
+        <h2>The spreadsheet was the interface</h2>
+
+        <p>
+            The part I'd do the same way again is the input. Users filled in an Excel sheet with one row per document: the file path in one column, and what they wanted from that document in the next. The tool went down the sheet, sent each file to the model along with its instruction, and put the answer back in the same row.
+        </p>
+
+        <p>
+            This sounds almost too basic, but it solved a few problems at once. People already work in Excel all day, so there was nothing new to learn. Each row could ask a different question, so one run could pull dates from some files and a summary from others. And because the answer landed right next to the question, checking the output was just reading across a row.
+        </p>
+
+        <div class="graphic">
+            <span class="graphic-label">one row in, one answer out, repeated down the sheet</span>
+            <svg viewBox="0 0 640 230" style="width:100%;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, system-ui, sans-serif" font-size="12">
+                <defs>
+                    <marker id="b7-arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                        <path d="M1,1 L4,4 L1,7" stroke="#a8998a" stroke-width="1.2" fill="none"/>
+                    </marker>
+                </defs>
+                <text x="20" y="24" fill="#6b5f50" font-weight="600" font-size="11" letter-spacing="0.05em">THE SHEET</text>
+                <rect x="20" y="34" width="250" height="28" fill="#ede6d8" stroke="rgba(28,20,16,0.15)"/>
+                <text x="30" y="52" fill="#1c1410" font-weight="500" font-size="11">File path</text>
+                <text x="140" y="52" fill="#1c1410" font-weight="500" font-size="11">What you want from it</text>
+                <rect x="20" y="62" width="250" height="28" fill="#f4efe4" stroke="rgba(28,20,16,0.15)"/>
+                <text x="30" y="80" fill="#6b5f50" font-size="11">doc_001.pdf</text>
+                <text x="140" y="80" fill="#6b5f50" font-size="11">key dates</text>
+                <rect x="20" y="90" width="250" height="28" fill="#f4efe4" stroke="rgba(28,20,16,0.15)"/>
+                <text x="30" y="108" fill="#6b5f50" font-size="11">doc_002.pdf</text>
+                <text x="140" y="108" fill="#6b5f50" font-size="11">one-paragraph summary</text>
+                <rect x="20" y="118" width="250" height="28" fill="#f4efe4" stroke="rgba(28,20,16,0.15)"/>
+                <text x="30" y="136" fill="#6b5f50" font-size="11">doc_003.pdf</text>
+                <text x="140" y="136" fill="#6b5f50" font-size="11">parties named</text>
+                <text x="145" y="164" text-anchor="middle" fill="#a8998a" font-size="11" font-style="italic">...and so on, hundreds of rows</text>
+
+                <line x1="270" y1="76" x2="338" y2="76" stroke="#a8998a" stroke-width="1.5" marker-end="url(#b7-arr)"/>
+                <rect x="342" y="52" width="120" height="50" rx="4" fill="#8b1a1a"/>
+                <text x="402" y="73" text-anchor="middle" fill="#f4efe4" font-weight="500" font-size="11">LLM call</text>
+                <text x="402" y="89" text-anchor="middle" fill="rgba(244,239,228,0.7)" font-size="10">one file, one question</text>
+
+                <line x1="462" y1="76" x2="496" y2="76" stroke="#a8998a" stroke-width="1.5" marker-end="url(#b7-arr)"/>
+                <rect x="500" y="52" width="120" height="50" rx="4" fill="#ede6d8" stroke="rgba(28,20,16,0.15)"/>
+                <text x="560" y="73" text-anchor="middle" fill="#1c1410" font-weight="500" font-size="11">Answer column</text>
+                <text x="560" y="89" text-anchor="middle" fill="#a8998a" font-size="10">same row, easy to check</text>
+
+                <path d="M560,102 L560,190 L145,190 L145,176" stroke="#a8998a" stroke-width="1.5" fill="none" marker-end="url(#b7-arr)"/>
+                <text x="352" y="208" text-anchor="middle" fill="#a8998a" font-size="10" font-style="italic">then on to the next row</text>
+            </svg>
+        </div>
+
+        <h2>What you have to design for once it runs at scale</h2>
+
+        <p>
+            Running a model once is forgiving, because you're right there reading the answer. Running it hundreds of times means you won't read most of the answers closely, so the system has to make up for that. These are the things I think matter most:
+        </p>
+
+        <div class="example-list">
+            <div class="example-item">
+                <span class="example-name">Consistent formats</span>
+                <span class="example-desc">If you ask the same question three hundred times without saying what the answer should look like, you get three hundred slightly different shapes of answer. Telling the model exactly what format you want makes the output something you can actually sort, filter and compare.</span>
+            </div>
+            <div class="example-item">
+                <span class="example-name">Files that fail</span>
+                <span class="example-desc">Some documents are scanned images, some are huge, and some calls just time out. The worst outcome is a silent gap, so it helps to mark every row as done or failed and make it easy to rerun only the failures.</span>
+            </div>
+            <div class="example-item">
+                <span class="example-name">Cost and time</span>
+                <span class="example-desc">Every row is a separate call, and every call is billed by the token. That's cheap per document but it adds up across a big batch, which is a big part of why I later built the <a href="/simulator">TCO simulator</a>.</span>
+            </div>
+            <div class="example-item">
+                <span class="example-name">Spot checks</span>
+                <span class="example-desc">Nobody reads every row, so you need a habit of checking a sample against the source documents, especially the first time a new kind of question is run.</span>
+            </div>
+        </div>
+
+        <h2>Why this matters beyond one tool</h2>
+
+        <p>
+            A lot of the useful AI work inside companies right now looks like this. It's usually the same well-defined question asked of a lot of documents, with the answers dropped somewhere people already work. In my experience the model ends up being the easier part, and most of the effort goes into the plumbing around it: how instructions come in, how answers come out, and how you find out when something went wrong.
+        </p>
+
+        <div class="hand-callout">
+            <span class="hand-callout-label">the practical takeaway</span>
+            <p>If you're hitting the attachment limit in a chat tool, try breaking the job into one document and one question at a time, keep the format of the answer fixed, and put the results somewhere you can check them row by row.</p>
+        </div>
+
+    </div>
+
+    <div class="next-post">
+        <span class="next-label">that's the latest one</span>
+        <div class="next-title">More posts coming soon</div>
+        <a href="/blog" class="next-link">Back to the blog →</a>
+    </div>
+</div>
+
+</body>
+</html>

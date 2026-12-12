@@ -42,6 +42,10 @@ def post5():
 def post6():
     return render_template('post6.html')
 
+@app.route('/blog/llm-over-many-documents')
+def post7():
+    return render_template('post7.html')
+
 @app.route('/fitness-demo')
 def fitness_demo():
     return render_template('fitness-demo.html')
