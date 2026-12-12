@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Does your AI assistant actually remember you? Context windows vs memory — Chaitali Mandavia</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%238b1a1a'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='52' font-weight='700' fill='%23f4efe4' text-anchor='middle'%3ECM%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500&family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --cream:  #f4efe4; --cream-2: #ede6d8; --cream-3: #e2d9ca;
+            --red:    #8b1a1a; --ink: #1c1410; --ink-2: #6b5f50; --ink-3: #a8998a;
+            --rule:   rgba(28,20,16,0.13);
+            --f-serif: 'Playfair Display', Georgia, serif;
+            --f-sans:  'DM Sans', system-ui, sans-serif;
+            --f-hand:  'Caveat', cursive;
+        }
+        body { font-family: var(--f-sans); background: var(--cream); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+        nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 52px; }
+        .nav-logo { font-family: var(--f-serif); font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: none; }
+        .nav-links { display: flex; gap: 36px; align-items: center; }
+        .nav-links a { font-size: 12px; color: var(--ink-2); text-decoration: none; transition: color 0.2s; }
+        .nav-links a:hover, .nav-links a.active { color: var(--ink); }
+        .nav-links a.nav-pill, .nav-links a.nav-pill:hover { background: #8b1a1a; color: #ffffff; }
+        .nav-pill { font-size: 11px; font-weight: 500; background: #8b1a1a !important; color: #ffffff !important; padding: 8px 18px; border-radius: 100px; text-decoration: none; letter-spacing: 0.04em; display: inline-block; transition: transform 0.25s cubic-bezier(.2,1.4,.4,1); }
+        .nav-pill:hover { transform: scale(1.08) rotate(-2deg); }
+
+        .post-header { background: var(--red); padding: 52px 52px 44px; position: relative; overflow: hidden; }
+        .post-header-num { position: absolute; right: 48px; top: 24px; font-family: var(--f-hand); font-size: 120px; font-weight: 600; color: rgba(255,255,255,0.07); line-height: 1; user-select: none; }
+        .post-breadcrumb { font-size: 11px; color: rgba(244,239,228,0.5); margin-bottom: 20px; display: flex; gap: 8px; align-items: center; }
+        .post-breadcrumb a { color: rgba(244,239,228,0.5); text-decoration: none; }
+        .post-breadcrumb a:hover { color: rgba(244,239,228,0.8); }
+        .post-tag { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; background: rgba(255,255,255,0.15); color: rgba(244,239,228,0.9); border-radius: 100px; padding: 3px 10px; display: inline-block; margin-bottom: 20px; }
+        .post-title { font-family: var(--f-serif); font-size: clamp(32px, 4.5vw, 54px); font-weight: 900; color: #f4efe4; letter-spacing: -0.03em; line-height: 1.05; max-width: 760px; margin-bottom: 24px; }
+        .post-meta { display: flex; gap: 24px; align-items: center; }
+        .post-meta-item { font-size: 12px; color: rgba(244,239,228,0.6); }
+        .post-meta-item strong { color: rgba(244,239,228,0.85); font-weight: 500; }
+
+        .post-body { max-width: 680px; margin: 0 auto; padding: 56px 52px 100px; }
+
+        .prose p { font-size: 16px; line-height: 1.85; color: var(--ink-2); font-weight: 300; margin-bottom: 24px; }
+        .prose p strong { color: var(--ink); font-weight: 500; }
+        .prose h2 { font-family: var(--f-serif); font-size: 26px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.2; margin: 48px 0 16px; }
+
+        .analogy-box { background: var(--red); padding: 28px 32px; margin: 32px 0; border-radius: 4px; }
+        .analogy-box-label { font-family: var(--f-hand); font-size: 16px; color: rgba(244,239,228,0.65); margin-bottom: 10px; display: block; }
+        .analogy-box p { font-size: 15px; line-height: 1.75; color: rgba(244,239,228,0.9); font-weight: 300; margin-bottom: 0; }
+        .analogy-box p strong { color: #f4efe4; font-weight: 500; }
+
+        .hand-callout { background: var(--cream-2); border: 1px solid var(--rule); padding: 24px 28px; margin: 32px 0; }
+        .hand-callout-label { font-family: var(--f-hand); font-size: 18px; color: var(--red); margin-bottom: 8px; display: block; }
+        .hand-callout p { font-size: 14px; line-height: 1.75; color: var(--ink-2); font-weight: 300; margin-bottom: 0; }
+        .hand-callout p + p { margin-top: 10px; }
+        .hand-callout p strong { color: var(--ink); font-weight: 500; }
+
+        /* graphic blocks */
+        .graphic { background: var(--cream-2); border: 1px solid var(--rule); padding: 28px 24px; margin: 32px 0; border-radius: 4px; }
+        .graphic-label { font-family: var(--f-hand); font-size: 15px; color: var(--ink-3); margin-bottom: 18px; display: block; text-align: center; }
+
+        /* comparison columns, matches post2 style */
+        .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .compare-col { padding: 20px; border: 1px solid var(--rule); background: var(--cream); }
+        .compare-col.red-col { background: rgba(139,26,26,0.06); border-color: rgba(139,26,26,0.2); }
+        .compare-col-title { font-family: var(--f-serif); font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+        .compare-col.red-col .compare-col-title { color: var(--red); }
+        .compare-col-sub { font-size: 11px; color: var(--ink-3); margin-bottom: 14px; font-style: italic; }
+        .compare-item { font-size: 13px; color: var(--ink-2); line-height: 1.6; font-weight: 300; padding: 7px 0; border-bottom: 1px solid rgba(28,20,16,0.05); display: flex; gap: 8px; }
+        .compare-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .compare-item::before { content: "→"; color: var(--ink-3); flex-shrink: 0; }
+        .compare-col.red-col .compare-item::before { color: var(--red); }
+
+        /* real examples list */
+        .example-list { display: flex; flex-direction: column; gap: 0; margin: 8px 0 0; }
+        .example-item { padding: 18px 0; border-bottom: 1px solid var(--rule); display: flex; gap: 18px; }
+        .example-item:first-child { border-top: 1px solid var(--rule); }
+        .example-name { font-family: var(--f-serif); font-size: 16px; font-weight: 700; color: var(--ink); min-width: 140px; flex-shrink: 0; }
+        .example-desc { font-size: 14px; color: var(--ink-2); line-height: 1.7; font-weight: 300; }
+
+        .next-post { border-top: 1px solid var(--rule); padding-top: 48px; margin-top: 16px; }
+        .next-label { font-family: var(--f-hand); font-size: 16px; color: var(--ink-3); margin-bottom: 10px; display: block; }
+        .next-title { font-family: var(--f-serif); font-size: 22px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 12px; }
+        .next-link { font-size: 12px; color: var(--red); text-decoration: none; font-weight: 500; letter-spacing: 0.04em; }
+
+        @media (max-width: 768px) {
+            nav { padding: 16px 20px; }
+            .nav-links a:not(.nav-pill) { display: none; }
+            .post-header { padding: 36px 20px 32px; }
+            .post-title { font-size: clamp(28px, 7vw, 42px); }
+            .post-body { padding: 36px 20px 60px; }
+            .prose p { font-size: 15px; }
+            .compare-grid { grid-template-columns: 1fr; }
+            .example-item { flex-direction: column; gap: 4px; }
+        }
+            .prose a { color: var(--red); text-decoration: none; border-bottom: 1px solid rgba(139,26,26,0.35); }
+        .prose a:hover { border-bottom-color: var(--red); }
+</style>
+</head>
+<body>
+
+<nav>
+    <a href="/" class="nav-logo">Chaitali Mandavia</a>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/simulator">TCO Simulator</a>
+        <a href="/deployment-playbook">Deployment Playbook</a>
+        <a href="/blog" class="active">Blog</a>
+        <a href="/projects">Projects</a>
+        <a href="mailto:mandaviachaitali@gmail.com" class="nav-pill">Say hello</a>
+    </div>
+</nav>
+
+<div class="post-header">
+    <div class="post-header-num">09</div>
+    <div class="post-breadcrumb">
+        <a href="/blog">Blog</a>
+        <span>/</span>
+        <span>Fundamentals</span>
+    </div>
+    <span class="post-tag">Fundamentals</span>
+    <h1 class="post-title">Does your AI assistant actually remember you? Context windows vs memory</h1>
+    <div class="post-meta">
+        <span class="post-meta-item">By <strong>Chaitali Mandavia</strong></span>
+        <span class="post-meta-item">October 2026</span>
+        <span class="post-meta-item">6 min read</span>
+    </div>
+</div>
+
+<div class="post-body">
+    <div class="prose">
+        <p>
+            Most AI assistants now say they "remember" you. ChatGPT and Claude both have memory features, and a lot of tools can reach into your email, calendar or files. It's easy to come away thinking the model itself is learning about you as you go. It isn't, and once you see what's actually happening, a lot of the odd behaviour (forgetting something you said an hour ago, or bringing up something you'd rather it didn't) starts to make sense.
+        </p>
+
+        <h2>The model itself doesn't change</h2>
+
+        <p>
+            As I covered in the <a href="/blog/what-is-an-llm">first post</a>, an LLM is a huge set of numbers learned during training. Once training is done, those numbers are fixed. Nothing you type into a chat changes them, so the model you talk to today is the same one everyone else is talking to, and it starts every conversation knowing nothing about you.
+        </p>
+
+        <p>
+            So any time an assistant seems to know something about you, that information has to be getting to the model some other way. That other way is almost always the context window.
+        </p>
+
+        <h2>The context window is all the model can see</h2>
+
+        <p>
+            The context window is everything the model gets to read before it writes its reply: the instructions from the app, the conversation so far, any files you attached, and your latest message. It's measured in <a href="/blog/tokens-not-words">tokens</a>, and it has a limit.
+        </p>
+
+        <p>
+            The part that surprised me is that within a single chat, the model only seems to remember what you said ten messages ago because the app sends the whole conversation again every time you hit enter. The model reads everything from the top, writes one reply, and then effectively forgets it all until the next message, when it gets the whole thing again with one more line added.
+        </p>
+
+        <div class="analogy-box">
+            <span class="analogy-box-label">a simple way to think about it</span>
+            <p>Imagine an assistant who starts fresh every single morning with no memory of yesterday. The only reason they can help you is that there's a notebook on their desk, and they read it cover to cover before doing anything. Whatever is in the notebook, they know. Whatever isn't, they don't, no matter how many times you've told them before.</p>
+        </div>
+
+        <p>
+            This also explains why very long chats start to go wrong. Once the conversation gets longer than the window, the oldest parts have to be dropped or summarized, and the model genuinely can't see them anymore. And even before that point, more text in the window means more compute for every reply (the <a href="/blog/why-batch-size-matters">batch size post</a> gets into why), so windows can't just be made infinitely big.
+        </p>
+
+        <h2>So what is "memory," then?</h2>
+
+        <p>
+            Memory features are a clever use of the same notebook. When you say something the app thinks is worth keeping, like your job or how you like answers formatted, it saves a short note about you somewhere outside the model. The next time you start a chat, it slips the relevant notes into the context window before your first message.
+        </p>
+
+        <p>
+            So in practice the app is doing the remembering, and the model just gets handed a cheat sheet at the start of every conversation. That's why you can usually open your settings and read, edit or delete what's been saved: it's just text.
+        </p>
+
+        <h2>Connectors: fetching what's needed, when it's needed</h2>
+
+        <p>
+            The third way information gets in is through tools. When an assistant checks your calendar or searches your inbox, it isn't holding your whole calendar in its head. It decides it needs something, calls a tool to go get it, and the result gets added to the context window for that reply. This is the same basic idea as <a href="/blog/what-is-rag">RAG</a>: pull in the specific piece you need, at the moment you need it, instead of trying to fit everything in at once.
+        </p>
+
+        <p>
+            You'll often hear MCP (Model Context Protocol) mentioned here. It's an open standard that Anthropic introduced in late 2024 for connecting AI assistants to outside tools and data, and other AI companies have since adopted it. Before something like this existed, every app had to build its own custom connection to every tool. With a shared standard, a tool only has to be connected once and any assistant that speaks the protocol can use it, a bit like how USB meant you stopped needing a different cable for every device.
+        </p>
+
+        <div class="graphic">
+            <span class="graphic-label">three ways information reaches the model, all through the same window</span>
+            <svg viewBox="0 0 640 240" style="width:100%;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, system-ui, sans-serif" font-size="12">
+                <defs>
+                    <marker id="c9-arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                        <path d="M1,1 L4,4 L1,7" stroke="#a8998a" stroke-width="1.2" fill="none"/>
+                    </marker>
+                </defs>
+                <rect x="20" y="20" width="170" height="50" rx="4" fill="#ede6d8" stroke="rgba(28,20,16,0.15)"/>
+                <text x="105" y="41" text-anchor="middle" fill="#1c1410" font-weight="500" font-size="11">The conversation so far</text>
+                <text x="105" y="57" text-anchor="middle" fill="#a8998a" font-size="10">re-sent every message</text>
+
+                <rect x="20" y="95" width="170" height="50" rx="4" fill="#ede6d8" stroke="rgba(28,20,16,0.15)"/>
+                <text x="105" y="116" text-anchor="middle" fill="#1c1410" font-weight="500" font-size="11">Saved memory notes</text>
+                <text x="105" y="132" text-anchor="middle" fill="#a8998a" font-size="10">added at the start of a chat</text>
+
+                <rect x="20" y="170" width="170" height="50" rx="4" fill="#ede6d8" stroke="rgba(28,20,16,0.15)"/>
+                <text x="105" y="191" text-anchor="middle" fill="#1c1410" font-weight="500" font-size="11">Tool results</text>
+                <text x="105" y="207" text-anchor="middle" fill="#a8998a" font-size="10">calendar, email, files (via MCP)</text>
+
+                <line x1="190" y1="45" x2="262" y2="105" stroke="#a8998a" stroke-width="1.5" marker-end="url(#c9-arr)"/>
+                <line x1="190" y1="120" x2="262" y2="120" stroke="#a8998a" stroke-width="1.5" marker-end="url(#c9-arr)"/>
+                <line x1="190" y1="195" x2="262" y2="135" stroke="#a8998a" stroke-width="1.5" marker-end="url(#c9-arr)"/>
+
+                <rect x="266" y="80" width="150" height="80" rx="4" fill="#f4efe4" stroke="#8b1a1a" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <text x="341" y="115" text-anchor="middle" fill="#8b1a1a" font-weight="600" font-size="12">Context window</text>
+                <text x="341" y="133" text-anchor="middle" fill="#a8998a" font-size="10">limited, measured in tokens</text>
+
+                <line x1="416" y1="120" x2="450" y2="120" stroke="#a8998a" stroke-width="1.5" marker-end="url(#c9-arr)"/>
+                <rect x="454" y="95" width="80" height="50" rx="4" fill="#8b1a1a"/>
+                <text x="494" y="117" text-anchor="middle" fill="#f4efe4" font-weight="500" font-size="11">Model</text>
+                <text x="494" y="133" text-anchor="middle" fill="rgba(244,239,228,0.7)" font-size="10">fixed weights</text>
+
+                <line x1="534" y1="120" x2="560" y2="120" stroke="#a8998a" stroke-width="1.5" marker-end="url(#c9-arr)"/>
+                <text x="566" y="124" fill="#1c1410" font-weight="500" font-size="11">Reply</text>
+            </svg>
+        </div>
+
+        <h2>Why this matters when you use these tools</h2>
+
+        <div class="example-list">
+            <div class="example-item">
+                <span class="example-name">It forgot something</span>
+                <span class="example-desc">Usually it was never in the context window for that reply. Maybe it was in a different chat, maybe it fell off the end of a long conversation, or maybe the memory feature didn't save it. Starting a fresh chat with a short summary often works better than repeating yourself in a long one.</span>
+            </div>
+            <div class="example-item">
+                <span class="example-name">It knew something unexpected</span>
+                <span class="example-desc">Something put it there, usually a saved memory or a connected tool. That's worth knowing if you're using an assistant at work, because whatever is connected can end up in the window.</span>
+            </div>
+            <div class="example-item">
+                <span class="example-name">You're building something</span>
+                <span class="example-desc">Most of the design work in an AI product is deciding what goes into the window for each request: which instructions, which saved facts, which retrieved documents. Getting that right matters at least as much as which model you pick.</span>
+            </div>
+        </div>
+
+        <div class="hand-callout">
+            <span class="hand-callout-label">the practical takeaway</span>
+            <p>Whenever an AI assistant remembers or forgets something, ask what was in its context window at that moment. Memory, connectors and long chats are all different ways of filling that same window, and the model only ever knows what's in it.</p>
+        </div>
+
+    </div>
+
+    <div class="next-post">
+        <span class="next-label">that's the latest one</span>
+        <div class="next-title">More posts coming soon</div>
+        <a href="/blog" class="next-link">Back to the blog →</a>
+    </div>
+</div>
+
+</body>
+</html>

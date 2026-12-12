@@ -50,6 +50,10 @@ def post7():
 def post8():
     return render_template('post8.html')
 
+@app.route('/blog/context-vs-memory')
+def post9():
+    return render_template('post9.html')
+
 @app.route('/fitness-demo')
 def fitness_demo():
     return render_template('fitness-demo.html')
